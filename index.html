@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chamada de Peças · Demo</title>
+<style>
+:root{--bg:#0f1419;--panel:#171e26;--line:#26313d;--fg:#e6edf3;--muted:#8b98a5;--accent:#f59e0b;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--blue:#3b82f6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:18px;margin:0}header small{color:var(--muted)}
+main{padding:20px;display:grid;gap:18px;max-width:1350px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{font-size:14px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+button,select,input{font:inherit;color:var(--fg);background:#0b1016;border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+button{background:var(--accent);border-color:var(--accent);color:#1c1300;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent)}
+button.ok{background:var(--ok);border-color:var(--ok);color:#052e16}button.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--fg)}
+.seg button.on{background:var(--accent);color:#1c1300}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.row label{display:grid;gap:4px;font-size:12px;color:var(--muted);text-transform:uppercase}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:12px;text-transform:uppercase}
+.fila{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.ch{background:#0b1016;border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:8px;padding:12px;display:grid;gap:6px}
+.ch.w{border-left-color:var(--warn)}.ch.b{border-left-color:var(--bad);animation:pisca 1s infinite alternate}
+@keyframes pisca{to{background:#2a0e0e}}
+.ch .top{display:flex;justify-content:space-between;font-weight:700}
+.ch .t{font-family:ui-monospace,monospace;font-size:20px}
+.ch .p{font-size:15px}
+.muted{color:var(--muted)}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;background:#1f2937}
+.b-sep{background:#1e3a8a;color:#bfdbfe}.b-ab{background:#422006;color:#fcd34d}
+table{width:100%;border-collapse:collapse}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12px;color:var(--muted);text-transform:uppercase}
+.big{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.big button{padding:18px 10px;font-size:15px;background:#0b1016;color:var(--fg);border:1px solid var(--line)}
+.big button:hover{border-color:var(--accent)}
+.toast{position:fixed;right:16px;bottom:16px;background:var(--ok);color:#052e16;padding:10px 14px;border-radius:6px;font-weight:600;display:none}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Chamada de Peças</h1><small>Chamada ativa da linha para o almoxarifado com tempo de atendimento · dados fictícios</small></div>
+  <div class="seg"><button id="vLinha" class="on">Tela da linha</button><button id="vAlm">Tela do almoxarifado</button></div>
+</header>
+<main>
+  <section class="kpis">
+    <div class="kpi"><span>Chamadas abertas</span><b id="k1">0</b></div>
+    <div class="kpi"><span>Acima do SLA</span><b id="k2" style="color:var(--bad)">0</b></div>
+    <div class="kpi"><span>Atendidas hoje</span><b id="k3">0</b></div>
+    <div class="kpi"><span>Tempo médio</span><b id="k4">-</b></div>
+  </section>
+  <section class="card" id="telaLinha">
+    <h2>Pedir peça</h2>
+    <div class="row" style="margin-bottom:12px">
+      <label>Posto<select id="posto"></select></label>
+      <label>Quantidade (caixas)<input id="qtd" type="number" min="1" value="1" style="width:110px"></label>
+      <span class="muted">Toque na peça para chamar:</span>
+    </div>
+    <div class="big" id="pecas"></div>
+  </section>
+  <section class="card" id="telaAlm" hidden>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Fila de atendimento</h2>
+      <label>SLA (min)<input id="sla" type="number" min="1" value="10" style="width:80px"></label></div>
+    <div class="fila" id="fila"></div>
+  </section>
+  <section class="card">
+    <h2>Histórico de hoje</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th>Nº</th><th>Posto</th><th>Peça</th><th>Qtd</th><th>Chamada</th><th>Entrega</th><th>Tempo</th><th>Status</th></tr></thead><tbody id="hist"></tbody></table></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+var POSTOS=['Montagem 01','Montagem 02','Montagem 03','Acabamento 01','Acabamento 02','Chassi 01'];
+var PECAS=['Parafuso M8','Porca sextavada','Grampo plástico','Abraçadeira','Arruela lisa','Rebite pop','Clip de painel','Bucha nylon','Fita dupla-face','Tampão borracha'];
+var KEY='chamada_pecas_demo_v1';
+function $(id){return document.getElementById(id)}
+function toast(t){var el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){el.style.display='none'},2000)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.dia===new Date().toDateString())return s}catch(e){}
+  var s={dia:new Date().toDateString(),n:0,ch:[]},ag=Date.now();
+  [[0,2,3,14],[3,5,1,7],[1,0,2,2],[4,8,1,0.5]].forEach(function(e){s.n++;s.ch.push({id:s.n,posto:POSTOS[e[0]],peca:PECAS[e[1]],qtd:e[2],ini:ag-e[3]*6e4,sep:e[3]>5?ag-6e4:null,fim:null})});
+  for(var i=0;i<6;i++){s.n++;var ini=ag-(60+i*25)*6e4;s.ch.push({id:s.n,posto:POSTOS[i%6],peca:PECAS[(i*3)%10],qtd:1+i%3,ini:ini,sep:ini+2e5,fim:ini+(4+i*2)*6e4})}
+  return s}
+var st=load();
+POSTOS.forEach(function(p){$('posto').insertAdjacentHTML('beforeend','<option>'+p+'</option>')});
+$('pecas').innerHTML=PECAS.map(function(p){return '<button data-peca="'+p+'">'+p+'</button>'}).join('');
+function mmss(ms){var s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function hm(t){return t?new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'-'}
+function render(){var ag=Date.now(),sla=(+$('sla').value||10)*6e4;
+  var ab=st.ch.filter(function(c){return !c.fim}).sort(function(a,b){return a.ini-b.ini});
+  var fe=st.ch.filter(function(c){return c.fim});
+  $('k1').textContent=ab.length;$('k2').textContent=ab.filter(function(c){return ag-c.ini>sla}).length;$('k3').textContent=fe.length;
+  $('k4').textContent=fe.length?mmss(fe.reduce(function(a,c){return a+c.fim-c.ini},0)/fe.length):'-';
+  $('fila').innerHTML=ab.map(function(c){var t=ag-c.ini,cl=t>sla?'b':t>sla*.7?'w':'';
+    return '<div class="ch '+cl+'"><div class="top"><span>#'+c.id+' · '+c.posto+'</span><span class="badge '+(c.sep?'b-sep':'b-ab')+'">'+(c.sep?'EM SEPARAÇÃO':'ABERTA')+'</span></div><div class="p">'+c.peca+' · <b>'+c.qtd+' cx</b></div><div class="t">'+mmss(t)+'</div>'+(c.sep?'<button class="ok" data-ent="'+c.id+'">Entregue</button>':'<button class="blue" data-sep="'+c.id+'">Iniciar separação</button>')+'</div>'}).join('')||'<p class="muted">Nenhuma chamada aberta. Use a tela da linha para criar uma.</p>';
+  $('hist').innerHTML=st.ch.slice().sort(function(a,b){return b.id-a.id}).map(function(c){return '<tr><td>'+c.id+'</td><td>'+c.posto+'</td><td>'+c.peca+'</td><td>'+c.qtd+'</td><td>'+hm(c.ini)+'</td><td>'+hm(c.fim)+'</td><td>'+(c.fim?mmss(c.fim-c.ini):mmss(ag-c.ini)+' …')+'</td><td>'+(c.fim?'Entregue':c.sep?'Em separação':'Aberta')+'</td></tr>'}).join('')}
+document.addEventListener('click',function(e){var t=e.target;
+  if(t.dataset.peca){st.n++;st.ch.push({id:st.n,posto:$('posto').value,peca:t.dataset.peca,qtd:+$('qtd').value||1,ini:Date.now(),sep:null,fim:null});save();render();toast('Chamada #'+st.n+' enviada ao almoxarifado')}
+  if(t.dataset.sep){st.ch.find(function(c){return c.id==t.dataset.sep}).sep=Date.now();save();render()}
+  if(t.dataset.ent){st.ch.find(function(c){return c.id==t.dataset.ent}).fim=Date.now();save();render();toast('Chamada #'+t.dataset.ent+' entregue')}});
+function view(alm){$('telaLinha').hidden=alm;$('telaAlm').hidden=!alm;$('vAlm').className=alm?'on':'';$('vLinha').className=alm?'':'on'}
+$('vLinha').onclick=function(){view(false)};$('vAlm').onclick=function(){view(true)};
+$('sla').oninput=render;
+render();setInterval(render,1000);
+</script>
+</body>
+</html>
